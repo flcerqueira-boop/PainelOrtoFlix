@@ -241,6 +241,9 @@
 <div class="topbar">
   <div class="logo"><em>Orto</em>Flix <span>painel</span></div>
   <div class="topbar-right">
+    <a href="https://hotmart.com/pt-br/help" target="_blank" class="refresh-btn" title="Suporte Hotmart" style="text-decoration:none">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
+    </a>
     <button class="refresh-btn" id="refreshBtn" onclick="refreshData()" title="Atualizar dados">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M21 2v6h-6M3 12a9 9 0 0 1 15-6.7L21 8M3 22v-6h6M21 12a9 9 0 0 1-15 6.7L3 16"/>
@@ -528,6 +531,7 @@ function renderAssinantes() {
       <div class="detail-row"><span class="detail-label">Próxima cobrança</span><span class="detail-value">${nextCharge}</span></div>
       <div class="detail-row"><span class="detail-label">Valor</span><span class="detail-value">${formatBRL(s.price?.value || 0)}</span></div>
       <div class="detail-row"><span class="detail-label">Cupom</span><span class="detail-value">${cupomTag}</span></div>
+      <div class="detail-row"><span class="detail-label">Transação</span><span class="detail-value" style="font-size:11px;color:var(--gray-400);font-family:monospace">${s.transaction || s.purchase?.transaction || '—'}</span></div>
     </div>`;
   }).join('');
 }
