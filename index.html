@@ -98,8 +98,10 @@
     border: 1px solid var(--border); border-radius: var(--radius);
     padding: 3px; gap: 2px;
   }
+  .tabs { overflow-x: auto; }
+  .tabs::-webkit-scrollbar { display: none; }
   .tab {
-    flex: 1; padding: 7px 4px; font-size: 12px; font-weight: 500;
+    flex: 1 0 auto; padding: 7px 10px; font-size: 12px; font-weight: 500;
     border: none; background: transparent; border-radius: var(--radius-sm);
     cursor: pointer; color: var(--gray-400); font-family: 'Inter', sans-serif;
     transition: all 0.15s; white-space: nowrap;
@@ -234,6 +236,12 @@
   }
   .load-more-btn:hover { background: var(--gray-100); }
 
+  /* BLACK */
+  .bf-plan { display:flex; align-items:center; justify-content:space-between; }
+  .bf-plan-name { font-size:14px; font-weight:600; color:var(--gray-800); }
+  .bf-plan-sub { font-size:12px; color:var(--gray-400); margin-top:2px; }
+  .bf-plan-count { font-size:28px; font-weight:600; color:var(--red); line-height:1; }
+  .bf-note { font-size:12px; color:var(--gray-400); padding:8px 16px 0; line-height:1.5; }
 </style>
 </head>
 <body>
@@ -265,6 +273,7 @@
     <button class="tab" onclick="switchTab('reembolsos', this)">Reembolsos</button>
     <button class="tab" onclick="switchTab('renovacoes', this)">Renovações</button>
     <button class="tab" onclick="switchTab('cancelamentos', this)">Cancelamentos</button>
+    <button class="tab" onclick="switchTab('black', this)">🖤 Black</button>
     <a class="tab" href="https://painel.ortoflix.com/gerador_certificado.html" target="_blank" style="text-decoration:none;text-align:center;">Certificados</a>
   </div>
 </div>
@@ -364,6 +373,27 @@
 
 
 
+<!-- BLACK FRIDAY -->
+<div id="panel-black" class="panel">
+  <div class="filters-wrap" id="filtros-black">
+    <button class="chip active" onclick="setBlackFilter('hoje', this)">Hoje</button>
+    <button class="chip" onclick="setBlackFilter('ontem', this)">Ontem</button>
+    <button class="chip" onclick="setBlackFilter('campanha', this)">Campanha toda</button>
+  </div>
+  <div class="metrics">
+    <div class="metric"><div class="metric-label">Novas assinaturas Black</div><div class="metric-value red" id="bfTotal">—</div></div>
+    <div class="metric"><div class="metric-label">Valor cobrado</div><div class="metric-value green" id="bfReceita">—</div></div>
+  </div>
+  <div class="section-header"><span class="section-title">Por plano</span></div>
+  <div id="bfPlanos"></div>
+  <div class="section-header">
+    <span class="section-title">Quem assinou</span>
+    <span class="section-count" id="bfCount"></span>
+  </div>
+  <div id="bfLista"></div>
+  <div class="bf-note" id="bfNota"></div>
+</div>
+
 <script>
 
 const WORKER_URL = 'https://ortoflix-hotmart-proxy.flcerqueira.workers.dev';
@@ -376,6 +406,10 @@ let currentPlanoFilter = 'todos';
 let currentPeriodoFilter = 'todos';
 let currentCancelFilter = 'todos';
 let renovFilter = 7;
+let blackFilter = 'hoje';
+const BF_INICIO = new Date(2026, 10, 15).getTime();   // 15/11/2026 00:00
+const BF_FIM    = new Date(2026, 11, 1).getTime();    // 01/12/2026 00:00 (não inclui)
+const BF_MATCH  = 'black';                            // trecho do nome do plano na Hotmart
 let reembolsos = JSON.parse(localStorage.getItem('reembolsos') || '[]');
 
 function initials(name) {
@@ -437,6 +471,7 @@ async function loadAll() {
     renderAssinantes();
     renderRenovacoes();
     renderCancelamentos();
+    renderBlack();
 
     document.getElementById('btnMaisAssinantes').style.display = 'none';
   } catch(e) {
@@ -613,6 +648,63 @@ function renderCancelamentos() {
   }).join('');
 }
 
+function isBlackPlan(s) {
+  return (s.plan?.name || '').toLowerCase().includes(BF_MATCH);
+}
+
+function setBlackFilter(val, el) {
+  blackFilter = val;
+  document.querySelectorAll('#filtros-black .chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  renderBlack();
+}
+
+function renderBlack() {
+  const d = new Date();
+  const hoje0 = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  let from, to;
+  if (blackFilter === 'hoje') { from = hoje0; to = hoje0 + 86400000; }
+  else if (blackFilter === 'ontem') { from = hoje0 - 86400000; to = hoje0; }
+  else { from = BF_INICIO; to = BF_FIM; }
+
+  // accession_date = início da assinatura. Renovação não altera essa data, então só entram assinaturas novas.
+  const novas = allSubscriptions.filter(s => s.accession_date && s.accession_date >= from && s.accession_date < to);
+  const black = novas.filter(isBlackPlan).sort((a, b) => b.accession_date - a.accession_date);
+  const receita = black.reduce((acc, s) => acc + (s.price?.value || 0), 0);
+
+  document.getElementById('bfTotal').textContent = black.length;
+  document.getElementById('bfReceita').textContent = black.length ? formatBRL(receita) : '—';
+
+  document.getElementById('bfPlanos').innerHTML = ['Mensal', 'Semestral', 'Anual'].map(p => {
+    const grupo = black.filter(s => planLabel(s) === p);
+    const val = grupo.reduce((acc, s) => acc + (s.price?.value || 0), 0);
+    return `<div class="card"><div class="bf-plan">
+      <div><div class="bf-plan-name">Black ${p}</div><div class="bf-plan-sub">${grupo.length ? formatBRL(val) : 'nenhuma ainda'}</div></div>
+      <div class="bf-plan-count">${grupo.length}</div>
+    </div></div>`;
+  }).join('');
+
+  document.getElementById('bfCount').textContent = black.length + ' assinaturas';
+  document.getElementById('bfLista').innerHTML = black.length ? black.map(s => {
+    const name = s.subscriber?.name || 'Sem nome';
+    const hora = new Date(s.accession_date).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    return `<div class="card"><div class="card-row">
+      <div class="card-info"><div class="card-name">${name}</div><div class="card-email">${hora}</div></div>
+      <div style="text-align:right"><div style="font-size:12px;font-weight:500">Black ${planLabel(s)}</div>
+      <div style="font-size:11px;color:var(--gray-400)">${formatBRL(s.price?.value || 0)}</div></div>
+    </div></div>`;
+  }).join('') : '<div class="empty-state">Nenhuma assinatura Black neste período.</div>';
+
+  // Conferência: novas de outros planos e nomes de plano vistos (para checar se "Black" bate com o nome na Hotmart)
+  const outras = novas.length - black.length;
+  let nota = outras ? `${outras} nova(s) assinatura(s) de outros planos no mesmo período.` : '';
+  if (novas.length && !black.length) {
+    const nomes = [...new Set(novas.map(s => s.plan?.name || '(sem nome)'))].slice(0, 6).join(' · ');
+    nota += ` Nenhum plano com "${BF_MATCH}" no nome. Nomes vistos: ${nomes}.`;
+  }
+  document.getElementById('bfNota').textContent = nota;
+}
+
 function renderReembolsos() {
   const now = Date.now();
   document.getElementById('totalReembolsosAberto').textContent = reembolsos.filter(r => r.status === 'aberto').length;
@@ -723,6 +815,7 @@ function switchTab(name, el) {
   el.classList.add('active');
   document.getElementById('panel-' + name).classList.add('active');
   if (name === 'reembolsos') renderReembolsos();
+  if (name === 'black') renderBlack();
 }
 
 function onSearch() { renderAssinantes(); }
