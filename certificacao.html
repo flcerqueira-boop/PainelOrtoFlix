@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Certificação | Painel OrtoFlix</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--red:#E8192C;--bg:#0a0a0a;--card:#151515;--line:#262626;--txt:#eee;--soft:#8a8a8a;--ok:#22c55e;--warn:#f59e0b}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);font-family:'Outfit',sans-serif;font-size:15px}
+  header{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line)}
+  header h1{font-family:'Bebas Neue';font-weight:400;font-size:1.7rem;letter-spacing:.04em}
+  header h1 span{color:var(--red)}
+  header a,header button{color:var(--soft);background:none;border:0;font:inherit;cursor:pointer;text-decoration:none}
+  main{max-width:900px;margin:0 auto;padding:18px 16px 60px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+  .card h2{font-size:1.05rem;margin-bottom:12px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:600px){.grid{grid-template-columns:1fr}}
+  label{display:block;font-size:.8rem;color:var(--soft);margin-bottom:4px}
+  input,select,textarea{width:100%;background:#0d0d0d;border:1px solid var(--line);color:var(--txt);border-radius:9px;padding:10px 12px;font:inherit}
+  textarea{min-height:170px;font-size:.88rem;line-height:1.5}
+  .btn{background:var(--red);color:#fff;border:0;border-radius:9px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer}
+  .btn.sec{background:#262626}
+  .btn.ok{background:#15803d}
+  .btn:disabled{opacity:.4}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+  .chip{background:#1f1f1f;border:1px solid var(--line);color:var(--soft);border-radius:20px;padding:6px 12px;cursor:pointer;font:inherit;font-size:.85rem}
+  .chip.on{background:var(--red);color:#fff;border-color:var(--red)}
+  .item{border-top:1px solid var(--line);padding:12px 0;display:flex;justify-content:space-between;gap:12px;align-items:center}
+  .item .info{font-size:.88rem;color:var(--soft)}
+  .item .info b{color:var(--txt);font-size:.95rem}
+  .badge{font-size:.72rem;border-radius:20px;padding:2px 9px;margin-left:6px;font-weight:600}
+  .b-autorizado{background:#1e3a8a;color:#bfdbfe}.b-em_andamento{background:#713f12;color:#fde68a}
+  .b-aprovado{background:#14532d;color:#bbf7d0}.b-reprovado{background:#7f1d1d;color:#fecaca}.b-expirado{background:#333;color:#aaa}
+  .aviso{background:#3b2a07;border:1px solid #92400e;color:#fde68a;border-radius:9px;padding:10px 12px;font-size:.88rem;margin-top:10px}
+  .hidden{display:none!important}
+  .login{text-align:center;padding:60px 20px}
+  .vazio{color:var(--soft);font-size:.9rem;padding:10px 0}
+  .muted{color:var(--soft);font-size:.85rem}
+</style>
+</head>
+<body>
+<header>
+  <h1>Ortoflix <span>Certificação</span></h1>
+  <div><a href="index.html">← Painel</a> &nbsp; <button id="sair" class="hidden">Sair</button></div>
+</header>
+
+<main>
+  <div id="tela-login" class="card login">
+    <p style="margin-bottom:16px">Entre com a sua conta Google de administrador.</p>
+    <button class="btn" id="entrar">Entrar com Google</button>
+    <p class="muted" id="login-erro" style="margin-top:12px"></p>
+  </div>
+
+  <div id="app" class="hidden">
+    <!-- AUTORIZAR -->
+    <section class="card">
+      <h2>Autorizar prova</h2>
+      <div class="grid">
+        <div><label>Nome completo (como sairá no certificado)</label><input id="f-nome"></div>
+        <div><label>E-mail de cadastro na Hotmart</label><input id="f-email" type="email"></div>
+        <div><label>Plano</label>
+          <select id="f-plano">
+            <option value="Mensal">Mensal (60 h)</option>
+            <option value="Semestral">Semestral (60 h)</option>
+            <option value="Anual">Anual (120 h)</option>
+          </select></div>
+        <div><label>Assinante desde</label><input id="f-desde" type="date"></div>
+      </div>
+      <div id="f-aviso" class="aviso hidden"></div>
+      <div class="row"><button class="btn" id="btn-autorizar">Autorizar e gerar link</button></div>
+      <div id="email-gerado" class="hidden" style="margin-top:14px">
+        <label>E-mail para o aluno</label>
+        <textarea id="email-texto"></textarea>
+        <div class="row">
+          <button class="btn sec" id="copiar-email">Copiar texto</button>
+          <a class="btn sec" id="abrir-mail" style="text-decoration:none">Abrir no Mail</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- LISTA -->
+    <section class="card">
+      <h2>Provas</h2>
+      <div class="tabs">
+        <button class="chip on" data-f="liberar">Aguardando liberação</button>
+        <button class="chip" data-f="abertas">Em aberto</button>
+        <button class="chip" data-f="concluidas">Concluídas</button>
+        <button class="chip" data-f="todas">Todas</button>
+      </div>
+      <input id="busca" placeholder="Buscar por nome ou e-mail" style="margin-bottom:6px">
+      <div id="lista"></div>
+    </section>
+
+    <!-- BANCO -->
+    <section class="card">
+      <h2>Banco de questões</h2>
+      <p class="muted" id="banco-info">Carregando…</p>
+      <div class="row">
+        <label class="btn sec" style="margin:0">Importar arquivo JSON<input type="file" id="banco-arquivo" accept=".json" class="hidden"></label>
+      </div>
+      <p class="muted" style="margin-top:8px">A importação substitui o banco inteiro. Provas já iniciadas continuam com as questões que receberam.</p>
+    </section>
+  </div>
+</main>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut, connectAuthEmulator } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import { getFirestore, collection, doc, getDocs, query, orderBy, limit, setDoc, writeBatch, Timestamp, serverTimestamp, connectFirestoreEmulator } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+
+// Cole aqui a mesma configuração usada em ortoflix.com/cert-config.js
+const FIREBASE_CONFIG = {
+  apiKey: 'COLE_AQUI',
+  authDomain: 'ortoflix-certificacao.firebaseapp.com',
+  projectId: 'ortoflix-certificacao',
+  appId: 'COLE_AQUI',
+};
+const SITE = 'https://ortoflix.com';
+const DIA = 864e5;
+
+const app = initializeApp(FIREBASE_CONFIG);
+const auth = getAuth(app);
+const db = getFirestore(app);
+if (new URLSearchParams(location.search).has('emulador')) {
+  connectAuthEmulator(auth, `http://${location.hostname}:9099`, { disableWarnings: true });
+  connectFirestoreEmulator(db, location.hostname, 8080);
+}
+
+const $ = (id) => document.getElementById(id);
+const fmt = (ms) => ms ? new Date(ms).toLocaleDateString('pt-BR') : '—';
+const ms = (ts) => ts ? ts.toMillis() : null;
+const HORAS = { Mensal: 60, Semestral: 60, Anual: 120 };
+let provas = [];
+let filtro = 'liberar';
+
+$('entrar').onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch((e) => { $('login-erro').textContent = e.message; });
+$('sair').onclick = () => signOut(auth);
+
+onAuthStateChanged(auth, async (u) => {
+  $('tela-login').classList.toggle('hidden', !!u);
+  $('app').classList.toggle('hidden', !u);
+  $('sair').classList.toggle('hidden', !u);
+  if (!u) return;
+  try { await carregar(); await infoBanco(); }
+  catch (e) {
+    $('app').classList.add('hidden'); $('tela-login').classList.remove('hidden');
+    $('login-erro').textContent = 'Esta conta não tem permissão de administrador.';
+  }
+});
+
+// ---------- Dados ----------
+function statusReal(p) {
+  if (['autorizado', 'em_andamento'].includes(p.status) && ms(p.expiraEm) < Date.now()) return 'expirado';
+  return p.status;
+}
+async function carregar() {
+  const snap = await getDocs(query(collection(db, 'autorizacoes'), orderBy('criadoEm', 'desc'), limit(500)));
+  provas = snap.docs.map((d) => ({ codigo: d.id, ...d.data() }));
+  renderLista();
+}
+
+function renderLista() {
+  const termo = $('busca').value.trim().toLowerCase();
+  const lista = provas.filter((p) => {
+    const s = statusReal(p);
+    if (termo && !(`${p.nome} ${p.email}`.toLowerCase().includes(termo))) return false;
+    if (filtro === 'liberar') return s === 'aprovado' && !p.certificado?.liberado;
+    if (filtro === 'abertas') return ['autorizado', 'em_andamento'].includes(s);
+    if (filtro === 'concluidas') return ['reprovado', 'expirado'].includes(s) || (s === 'aprovado' && p.certificado?.liberado);
+    return true;
+  });
+  const el = $('lista');
+  el.innerHTML = lista.length ? '' : '<p class="vazio">Nada por aqui.</p>';
+  for (const p of lista) {
+    const s = statusReal(p);
+    const nomes = { autorizado: 'Autorizada', em_andamento: 'Em andamento', aprovado: 'Aprovado', reprovado: 'Reprovado', expirado: 'Expirada' };
+    const div = document.createElement('div');
+    div.className = 'item';
+    let detalhe = `Autorizada ${fmt(ms(p.criadoEm))} · ${p.plano} (${p.horas} h)`;
+    if (p.realizadaEm) detalhe += ` · Prova ${fmt(ms(p.realizadaEm))} · ${p.acertos}/${p.questoes.length} (${Math.round(p.nota * 100)}%)`;
+    else if (['autorizado', 'em_andamento'].includes(s)) detalhe += ` · Expira ${fmt(ms(p.expiraEm))}`;
+    if (p.certificado?.liberado) detalhe += ` · ${p.certificado.codigoValidacao}`;
+    div.innerHTML = `<div class="info"><b></b><span class="badge b-${s}">${nomes[s]}</span><br><span class="em"></span><br>${detalhe}</div><div class="acts"></div>`;
+    div.querySelector('b').textContent = p.nome;
+    div.querySelector('.em').textContent = p.email;
+    const acts = div.querySelector('.acts');
+    if (s === 'aprovado' && !p.certificado?.liberado) {
+      const b = document.createElement('button'); b.className = 'btn ok'; b.textContent = 'Liberar certificado';
+      b.onclick = () => liberar(p, b); acts.appendChild(b);
+    } else if (s === 'aprovado') {
+      const b = document.createElement('button'); b.className = 'btn sec'; b.textContent = 'E-mail do certificado';
+      b.onclick = () => mostrarEmail(emailCertificado(p), `Seu certificado OrtoFlix`, p.email); acts.appendChild(b);
+    } else if (['autorizado', 'em_andamento'].includes(s)) {
+      const b = document.createElement('button'); b.className = 'btn sec'; b.textContent = 'E-mail do link';
+      b.onclick = () => mostrarEmail(emailProva(p), 'Sua Avaliação de Certificação OrtoFlix', p.email); acts.appendChild(b);
+    }
+    el.appendChild(div);
+  }
+}
+document.querySelectorAll('.chip').forEach((c) => c.onclick = () => {
+  document.querySelectorAll('.chip').forEach((x) => x.classList.remove('on'));
+  c.classList.add('on'); filtro = c.dataset.f; renderLista();
+});
+$('busca').oninput = renderLista;
+
+// ---------- Autorizar ----------
+function avisosPara(email) {
+  const doAluno = provas.filter((p) => p.email === email);
+  const av = [];
+  for (const p of doAluno) {
+    const s = statusReal(p);
+    if (['autorizado', 'em_andamento'].includes(s)) av.push(`Já existe uma prova em aberto para este e-mail (expira em ${fmt(ms(p.expiraEm))}).`);
+    if (s === 'reprovado') {
+      const libera = ms(p.realizadaEm) + 30 * DIA;
+      if (libera > Date.now()) av.push(`Reprovado em ${fmt(ms(p.realizadaEm))}: nova prova só a partir de ${fmt(libera)}.`);
+    }
+    if (s === 'aprovado') {
+      const prox = ms(p.realizadaEm) + 182 * DIA;
+      if (prox > Date.now()) av.push(`Aprovado em ${fmt(ms(p.realizadaEm))}: novo certificado só após mais 6 meses de assinatura (≈ ${fmt(prox)}).`);
+    }
+  }
+  return av;
+}
+$('f-email').oninput = () => {
+  const av = avisosPara($('f-email').value.trim().toLowerCase());
+  $('f-aviso').classList.toggle('hidden', !av.length);
+  $('f-aviso').innerHTML = av.map((a) => '⚠️ ' + a).join('<br>');
+};
+
+function gerarCodigo() {
+  const c = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const arr = crypto.getRandomValues(new Uint32Array(10));
+  return Array.from(arr, (n) => c[n % c.length]).join('');
+}
+
+$('btn-autorizar').onclick = async () => {
+  const nome = $('f-nome').value.trim().replace(/\s+/g, ' ');
+  const email = $('f-email').value.trim().toLowerCase();
+  const plano = $('f-plano').value;
+  const desde = $('f-desde').value;
+  if (!nome || !email.includes('@') || !desde) return alert('Preencha nome, e-mail e data de início da assinatura.');
+  const av = avisosPara(email);
+  if (av.length && !confirm(av.join('\n') + '\n\nAutorizar mesmo assim?')) return;
+  const btn = $('btn-autorizar'); btn.disabled = true;
+  try {
+    const codigo = gerarCodigo();
+    const dados = {
+      nome, email, plano, horas: HORAS[plano],
+      assinanteDesde: Timestamp.fromDate(new Date(desde + 'T12:00:00')),
+      criadoEm: serverTimestamp(),
+      expiraEm: Timestamp.fromMillis(Date.now() + 30 * DIA),
+      status: 'autorizado',
+    };
+    await setDoc(doc(db, 'autorizacoes', codigo), dados);
+    const p = { codigo, ...dados, expiraEm: dados.expiraEm };
+    mostrarEmail(emailProva(p), 'Sua Avaliação de Certificação OrtoFlix', email);
+    ['f-nome', 'f-email', 'f-desde'].forEach((i) => $(i).value = '');
+    $('f-aviso').classList.add('hidden');
+    await carregar();
+  } catch (e) { alert('Erro ao autorizar: ' + e.message); }
+  btn.disabled = false;
+};
+
+// ---------- Liberar certificado ----------
+async function liberar(p, btn) {
+  if (!confirm(`Liberar o certificado de ${p.nome} (${p.horas} h)?`)) return;
+  btn.disabled = true;
+  try {
+    const cod = p.certificado.codigoValidacao;
+    const lote = writeBatch(db);
+    lote.set(doc(db, 'certificados', cod), {
+      nome: p.nome, horas: p.horas, assinanteDesde: p.assinanteDesde,
+      dataProva: p.realizadaEm, emitidoEm: serverTimestamp(), autorizacao: p.codigo,
+    });
+    lote.update(doc(db, 'autorizacoes', p.codigo), { 'certificado.liberado': true, 'certificado.liberadoEm': serverTimestamp() });
+    await lote.commit();
+    p.certificado.liberado = true;
+    mostrarEmail(emailCertificado(p), 'Seu certificado OrtoFlix', p.email);
+    await carregar();
+  } catch (e) { alert('Erro ao liberar: ' + e.message); btn.disabled = false; }
+}
+
+// ---------- E-mails ----------
+function primeiroNome(n) { return n.split(' ')[0]; }
+function emailProva(p) {
+  return `Olá, ${primeiroNome(p.nome)}!
+
+Sua Avaliação de Certificação da OrtoFlix está liberada.
+
+Acesse pelo link abaixo e, quando pedir, digite o seu e-mail de cadastro na Hotmart (${p.email}). Ele funciona como a sua senha de acesso à prova:
+${SITE}/prova.html?c=${p.codigo}
+
+Como funciona:
+• 10 questões, sem limite de tempo;
+• nota mínima de 70%;
+• prazo para realizar: até ${fmt(ms(p.expiraEm))};
+• suas respostas ficam salvas, então você pode sair e voltar pelo mesmo link;
+• você tem uma tentativa, que só conta quando clicar em "Enviar prova".
+
+Boa prova!
+
+Equipe OrtoFlix`;
+}
+function emailCertificado(p) {
+  return `Olá, ${primeiroNome(p.nome)}!
+
+Parabéns pela aprovação na Avaliação de Certificação da OrtoFlix! Seu certificado de Aperfeiçoamento em Fisioterapia Ortopédica (${p.horas} horas) já está disponível.
+
+Para visualizar e baixar em PDF:
+${SITE}/validar.html?c=${p.certificado.codigoValidacao}
+
+O certificado tem um QR code e o código de validação ${p.certificado.codigoValidacao}. Qualquer pessoa pode confirmar a autenticidade em ortoflix.com/validar.
+
+Equipe OrtoFlix`;
+}
+function mostrarEmail(texto, assunto, para) {
+  $('email-gerado').classList.remove('hidden');
+  $('email-texto').value = texto;
+  $('abrir-mail').href = `mailto:${para}?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(texto)}`;
+  $('email-gerado').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+$('copiar-email').onclick = async () => {
+  await navigator.clipboard.writeText($('email-texto').value);
+  $('copiar-email').textContent = 'Copiado ✓'; setTimeout(() => $('copiar-email').textContent = 'Copiar texto', 1500);
+};
+
+// ---------- Banco de questões ----------
+async function infoBanco() {
+  const snap = await getDocs(collection(db, 'banco'));
+  const ativas = snap.docs.filter((d) => d.data().ativa).length;
+  $('banco-info').textContent = ativas
+    ? `${ativas} questões ativas (cada prova sorteia 10).`
+    : 'Banco vazio. Importe o arquivo banco-questoes.json para começar.';
+}
+$('banco-arquivo').onchange = async (ev) => {
+  const f = ev.target.files[0]; if (!f) return;
+  let lista;
+  try { lista = JSON.parse(await f.text()); } catch (_) { return alert('Arquivo inválido.'); }
+  const ok = Array.isArray(lista) && lista.every((q) => q.pergunta && Array.isArray(q.alternativas) && q.alternativas.length === 4 && Number.isInteger(q.correta) && q.correta >= 0 && q.correta < 4);
+  if (!ok) return alert('Formato inválido: cada questão precisa de pergunta, 4 alternativas e o índice da correta (0 a 3).');
+  if (lista.length < 10) return alert('O banco precisa de pelo menos 10 questões.');
+  if (!confirm(`Substituir o banco atual por ${lista.length} questões?`)) return;
+  const atuais = await getDocs(collection(db, 'banco'));
+  const lote = writeBatch(db);
+  atuais.docs.forEach((d) => lote.update(d.ref, { ativa: false }));
+  lista.forEach((q, i) => lote.set(doc(db, 'banco', `q${String(i + 1).padStart(3, '0')}-${Date.now().toString(36)}`), {
+    pergunta: q.pergunta, alternativas: q.alternativas, correta: q.correta, ativa: true,
+  }));
+  await lote.commit();
+  ev.target.value = '';
+  await infoBanco();
+  alert('Banco atualizado.');
+};
+</script>
+</body>
+</html>
