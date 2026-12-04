@@ -113,12 +113,14 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut, connectAuthEmulator } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import { getFirestore, collection, doc, getDocs, query, orderBy, limit, setDoc, writeBatch, Timestamp, serverTimestamp, connectFirestoreEmulator } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
-// Cole aqui a mesma configuração usada em ortoflix.com/cert-config.js
+// Mesma configuração de ortoflix.com/cert-config.js
 const FIREBASE_CONFIG = {
-  apiKey: 'COLE_AQUI',
+  apiKey: 'AIzaSyCuoLXNCvmia26E7Ta9eWiAx1KS7ITkz8A',
   authDomain: 'ortoflix-certificacao.firebaseapp.com',
   projectId: 'ortoflix-certificacao',
-  appId: 'COLE_AQUI',
+  storageBucket: 'ortoflix-certificacao.firebasestorage.app',
+  messagingSenderId: '142510244050',
+  appId: '1:142510244050:web:764ce35cb9304e173fad0b',
 };
 const SITE = 'https://ortoflix.com';
 const DIA = 864e5;
