@@ -41,6 +41,12 @@
   .login{text-align:center;padding:60px 20px}
   .vazio{color:var(--soft);font-size:.9rem;padding:10px 0}
   .muted{color:var(--soft);font-size:.85rem}
+  .resp{grid-column:1/-1;background:#0d0d0d;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px;font-size:.86rem}
+  .resp .q{padding:8px 0;border-bottom:1px solid var(--line)}
+  .resp .q:last-child{border-bottom:0}
+  .resp .q b{color:var(--txt)}
+  .resp .ok{color:var(--ok)} .resp .err{color:#f87171}
+  .item{flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -138,6 +144,7 @@ const fmt = (ms) => ms ? new Date(ms).toLocaleDateString('pt-BR') : '—';
 const ms = (ts) => ts ? ts.toMillis() : null;
 const HORAS = { Mensal: 60, Semestral: 60, Anual: 120 };
 let provas = [];
+let bancoCache = null;
 let filtro = 'liberar';
 
 $('entrar').onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch((e) => { $('login-erro').textContent = e.message; });
@@ -201,8 +208,37 @@ function renderLista() {
       const b = document.createElement('button'); b.className = 'btn sec'; b.textContent = 'E-mail do link';
       b.onclick = () => mostrarEmail(emailProva(p), 'Sua Avaliação de Certificação OrtoFlix', p.email); acts.appendChild(b);
     }
+    if (p.detalhe) {
+      const b = document.createElement('button'); b.className = 'btn sec'; b.textContent = 'Ver respostas';
+      b.style.marginTop = '6px';
+      b.onclick = () => verRespostas(p, div, b); acts.appendChild(b);
+    }
     el.appendChild(div);
   }
+}
+
+async function verRespostas(p, div, btn) {
+  const aberto = div.querySelector('.resp');
+  if (aberto) { aberto.remove(); btn.textContent = 'Ver respostas'; return; }
+  if (!bancoCache) {
+    const snap = await getDocs(collection(db, 'banco'));
+    bancoCache = Object.fromEntries(snap.docs.map((d) => [d.id, d.data()]));
+  }
+  const box = document.createElement('div');
+  box.className = 'resp';
+  p.questoes.forEach((id, i) => {
+    const q = bancoCache[id]; const det = p.detalhe[id];
+    const linha = document.createElement('div'); linha.className = 'q';
+    if (!q) { linha.textContent = `${i + 1}. Questão removida do banco`; box.appendChild(linha); return; }
+    linha.innerHTML = `<b></b><br><span class="${det.certo ? 'ok' : 'err'}"></span>${det.certo ? '' : '<br><span class="ok"></span>'}`;
+    linha.querySelector('b').textContent = `${i + 1}. ${q.pergunta}`;
+    const s = linha.querySelectorAll('span');
+    s[0].textContent = `${det.certo ? '✓' : '✗'} Marcou: ${q.alternativas[det.marcada]}`;
+    if (!det.certo) s[1].textContent = `Correta: ${q.alternativas[q.correta]}`;
+    box.appendChild(linha);
+  });
+  div.appendChild(box);
+  btn.textContent = 'Ocultar respostas';
 }
 document.querySelectorAll('.chip').forEach((c) => c.onclick = () => {
   document.querySelectorAll('.chip').forEach((x) => x.classList.remove('on'));
