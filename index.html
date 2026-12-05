@@ -243,6 +243,15 @@
   .bf-plan-count { font-size:28px; font-weight:600; color:var(--red); line-height:1; }
   .bf-note { font-size:12px; color:var(--gray-400); padding:8px 16px 0; line-height:1.5; }
 
+  /* BOTÃO DE CERTIFICAÇÃO NO CARD */
+  .btn-cert {
+    width: 100%; margin-top: 12px; padding: 10px; border-radius: var(--radius-sm);
+    border: 1px solid var(--red); background: #fff; color: var(--red);
+    font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .btn-cert:hover { background: var(--red-light); }
+  .cert-aviso { margin-top: 10px; font-size: 12px; color: var(--amber); background: var(--amber-light); border-radius: var(--radius-sm); padding: 7px 10px; }
+
   /* NAVEGAÇÃO INFERIOR */
   body { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
   .bottomnav {
@@ -617,8 +626,34 @@ function renderAssinantes() {
       <div class="detail-row"><span class="detail-label">Valor</span><span class="detail-value">${formatBRL(s.price?.value || 0)}</span></div>
       <div class="detail-row"><span class="detail-label">Cupom</span><span class="detail-value">${cupomTag}</span></div>
       <div class="detail-row"><span class="detail-label">Transação</span><span class="detail-value" style="font-size:11px;color:var(--gray-400);font-family:monospace">${s.transaction || s.purchase?.transaction || '—'}</span></div>
+      ${botaoCertificacao(s)}
     </div>`;
   }).join('');
+}
+
+// ---------- Atalho para autorizar a prova de certificação ----------
+function mesesDeAssinatura(s) {
+  return s.accession_date ? Math.floor((Date.now() - s.accession_date) / (30.44 * 86400000)) : 0;
+}
+function botaoCertificacao(s) {
+  if (s.status !== 'ACTIVE') return '';
+  const meses = mesesDeAssinatura(s);
+  const aviso = meses < 6 ? `<div class="cert-aviso">⚠️ ${meses} ${meses === 1 ? 'mês' : 'meses'} de assinatura atual (mínimo: 6)</div>` : '';
+  const idx = allSubscriptions.indexOf(s);
+  return `${aviso}<button class="btn-cert" onclick="autorizarCertificacao(${idx})">🎓 Autorizar prova de certificação</button>`;
+}
+function autorizarCertificacao(idx) {
+  const s = allSubscriptions[idx];
+  const meses = mesesDeAssinatura(s);
+  if (meses < 6 && !confirm(`A assinatura atual tem ${meses} ${meses === 1 ? 'mês' : 'meses'}. Se o aluno teve assinaturas anteriores (intervalada), confira na Hotmart.\n\nContinuar mesmo assim?`)) return;
+  const d = s.accession_date ? new Date(s.accession_date) : null;
+  const desde = d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : '';
+  try {
+    sessionStorage.setItem('ofx-autorizar', JSON.stringify({
+      nome: s.subscriber?.name || '', email: s.subscriber?.email || '', plano: planLabel(s), desde,
+    }));
+  } catch (_) {}
+  location.href = 'certificacao.html';
 }
 
 function renderRenovacoes() {

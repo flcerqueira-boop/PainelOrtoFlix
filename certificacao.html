@@ -212,7 +212,7 @@ onAuthStateChanged(auth, async (u) => {
   $('app').classList.toggle('hidden', !u);
   $('sair').classList.toggle('hidden', !u);
   if (!u) return;
-  try { await carregar(); await infoBanco(); }
+  try { await carregar(); preencherDoPainel(); await infoBanco(); }
   catch (e) {
     $('app').classList.add('hidden'); $('tela-login').classList.remove('hidden');
     $('login-erro').textContent = 'Esta conta não tem permissão de administrador.';
@@ -259,6 +259,9 @@ function renderLista() {
       const b = document.createElement('button'); b.className = 'btn ok'; b.textContent = 'Liberar certificado';
       b.onclick = () => liberar(p, b); acts.appendChild(b);
     } else if (s === 'aprovado') {
+      const v = document.createElement('a'); v.className = 'btn sec'; v.textContent = 'Ver certificado';
+      v.href = `${SITE}/validar.html?c=${encodeURIComponent(p.certificado.codigoValidacao)}`; v.target = '_blank'; v.rel = 'noopener';
+      v.style.textAlign = 'center'; acts.appendChild(v);
       const b = document.createElement('button'); b.className = 'btn sec'; b.textContent = 'E-mail do certificado';
       b.onclick = () => mostrarEmail(emailCertificado(p), `Seu certificado OrtoFlix`, p.email); acts.appendChild(b);
     } else if (['autorizado', 'em_andamento'].includes(s)) {
@@ -304,6 +307,23 @@ document.querySelectorAll('.chip').forEach((c) => c.onclick = () => {
 $('busca').oninput = renderLista;
 
 // ---------- Autorizar ----------
+function preencherDoPainel() {
+  let d = null;
+  try { d = JSON.parse(sessionStorage.getItem('ofx-autorizar') || 'null'); sessionStorage.removeItem('ofx-autorizar'); } catch (_) {}
+  if (!d) return;
+  $('f-nome').value = d.nome || '';
+  $('f-email').value = (d.email || '').toLowerCase();
+  if (['Mensal', 'Semestral', 'Anual'].includes(d.plano)) $('f-plano').value = d.plano;
+  $('f-desde').value = d.desde || '';
+  $('f-email').dispatchEvent(new Event('input'));
+  const aviso = $('f-aviso');
+  if (!['Mensal', 'Semestral', 'Anual'].includes(d.plano)) {
+    aviso.classList.remove('hidden');
+    aviso.innerHTML = (aviso.innerHTML ? aviso.innerHTML + '<br>' : '') + `⚠️ Plano "${d.plano || '—'}" não reconhecido: escolha o plano manualmente.`;
+  }
+  $('f-nome').focus();
+  $('f-nome').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
 function avisosPara(email) {
   const doAluno = provas.filter((p) => p.email === email);
   const av = [];
