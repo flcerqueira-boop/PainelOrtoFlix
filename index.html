@@ -632,20 +632,27 @@ function renderAssinantes() {
 }
 
 // ---------- Atalho para autorizar a prova de certificação ----------
-function mesesDeAssinatura(s) {
-  return s.accession_date ? Math.floor((Date.now() - s.accession_date) / (30.44 * 86400000)) : 0;
+// Tempo mínimo de assinatura: mensal 6 meses; semestral e anual 10 dias.
+function elegibilidade(s) {
+  const dias = s.accession_date ? Math.floor((Date.now() - s.accession_date) / 86400000) : 0;
+  const plano = planLabel(s);
+  if (plano === 'Mensal') {
+    const meses = Math.floor(dias / 30.44);
+    return { ok: meses >= 6, texto: `${meses} ${meses === 1 ? 'mês' : 'meses'} de assinatura atual (mínimo no plano mensal: 6 meses)` };
+  }
+  return { ok: dias >= 10, texto: `${dias} ${dias === 1 ? 'dia' : 'dias'} de assinatura (mínimo no plano ${plano.toLowerCase()}: 10 dias)` };
 }
 function botaoCertificacao(s) {
   if (s.status !== 'ACTIVE') return '';
-  const meses = mesesDeAssinatura(s);
-  const aviso = meses < 6 ? `<div class="cert-aviso">⚠️ ${meses} ${meses === 1 ? 'mês' : 'meses'} de assinatura atual (mínimo: 6)</div>` : '';
+  const e = elegibilidade(s);
+  const aviso = e.ok ? '' : `<div class="cert-aviso">⚠️ ${e.texto}</div>`;
   const idx = allSubscriptions.indexOf(s);
   return `${aviso}<button class="btn-cert" onclick="autorizarCertificacao(${idx})">🎓 Autorizar prova de certificação</button>`;
 }
 function autorizarCertificacao(idx) {
   const s = allSubscriptions[idx];
-  const meses = mesesDeAssinatura(s);
-  if (meses < 6 && !confirm(`A assinatura atual tem ${meses} ${meses === 1 ? 'mês' : 'meses'}. Se o aluno teve assinaturas anteriores (intervalada), confira na Hotmart.\n\nContinuar mesmo assim?`)) return;
+  const e = elegibilidade(s);
+  if (!e.ok && !confirm(`Atenção: ${e.texto}.\nSe o aluno teve assinaturas anteriores (intervalada), confira na Hotmart.\n\nContinuar mesmo assim?`)) return;
   const d = s.accession_date ? new Date(s.accession_date) : null;
   const desde = d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : '';
   try {
