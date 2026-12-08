@@ -243,6 +243,13 @@
   .bf-plan-count { font-size:28px; font-weight:600; color:var(--red); line-height:1; }
   .bf-note { font-size:12px; color:var(--gray-400); padding:8px 16px 0; line-height:1.5; }
 
+  /* LOGIN */
+  #login-gate { position: fixed; inset: 0; z-index: 1000; background: var(--gray-50); display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .lg-box { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 28px 24px; max-width: 360px; width: 100%; text-align: center; box-shadow: var(--shadow); }
+  .lg-box p { font-size: 13px; color: var(--gray-600); margin: 8px 0 18px; line-height: 1.5; }
+  #lg-entrar { width: 100%; padding: 12px; border: 0; border-radius: var(--radius-sm); background: var(--red); color: #fff; font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .lg-box .lg-erro { color: var(--red); margin: 12px 0 0; }
+
   /* BOTÃO DE CERTIFICAÇÃO NO CARD */
   .btn-cert {
     width: 100%; margin-top: 12px; padding: 10px; border-radius: var(--radius-sm);
@@ -315,6 +322,9 @@
     <a href="https://hotmart.com/pt-br/help" target="_blank" class="refresh-btn" title="Suporte Hotmart" style="text-decoration:none">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
     </a>
+    <button class="refresh-btn" onclick="sairDoPainel()" title="Sair">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+    </button>
     <button class="refresh-btn" id="refreshBtn" onclick="refreshData()" title="Atualizar dados">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M21 2v6h-6M3 12a9 9 0 0 1 15-6.7L21 8M3 22v-6h6M21 12a9 9 0 0 1-15 6.7L3 16"/>
@@ -514,7 +524,11 @@ function avatarColor(name) {
 }
 
 async function fetchSubs() {
-  const res = await fetch(`${WORKER_URL}/?endpoint=subscriptions&fetchAll=true`);
+  const token = await window.obterToken();
+  const res = await fetch(`${WORKER_URL}/?endpoint=subscriptions&fetchAll=true`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
   return res.json();
 }
 
@@ -929,8 +943,63 @@ function refreshData() {
 }
 
 
-loadAll();
-if (location.hash) switchTab(location.hash.slice(1));
+let painelIniciado = false;
+function iniciarPainel() {
+  if (painelIniciado) return;
+  painelIniciado = true;
+  loadAll();
+  if (location.hash) switchTab(location.hash.slice(1));
+}
+</script>
+
+<!-- LOGIN: o painel só abre para a conta Google do administrador -->
+<div id="login-gate">
+  <div class="lg-box">
+    <div class="logo" style="font-size:22px;margin-bottom:6px"><em>Orto</em>Flix <span>painel</span></div>
+    <p>Acesso restrito. Entre com a conta Google de administrador.</p>
+    <button id="lg-entrar">Entrar com Google</button>
+    <p class="lg-erro" id="lg-erro"></p>
+  </div>
+</div>
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+
+const app = initializeApp({
+  apiKey: 'AIzaSyCuoLXNCvmia26E7Ta9eWiAx1KS7ITkz8A',
+  authDomain: 'ortoflix-certificacao.firebaseapp.com',
+  projectId: 'ortoflix-certificacao',
+  storageBucket: 'ortoflix-certificacao.firebasestorage.app',
+  messagingSenderId: '142510244050',
+  appId: '1:142510244050:web:764ce35cb9304e173fad0b',
+});
+const auth = getAuth(app);
+const ADMINS = ['flcerqueira@gmail.com'];
+const gate = document.getElementById('login-gate');
+
+window.obterToken = async () => {
+  if (!auth.currentUser) throw new Error('sem login');
+  return auth.currentUser.getIdToken();
+};
+window.sairDoPainel = () => signOut(auth).then(() => location.reload());
+
+document.getElementById('lg-entrar').onclick = () =>
+  signInWithPopup(auth, new GoogleAuthProvider()).catch((e) => {
+    document.getElementById('lg-erro').textContent = 'Não foi possível entrar: ' + e.message;
+  });
+
+onAuthStateChanged(auth, async (u) => {
+  if (u && ADMINS.includes(u.email)) {
+    gate.style.display = 'none';
+    iniciarPainel();
+  } else {
+    gate.style.display = 'flex';
+    if (u) {
+      await signOut(auth);
+      document.getElementById('lg-erro').textContent = `A conta ${u.email} não tem acesso ao painel.`;
+    }
+  }
+});
 </script>
 </body>
 </html>
