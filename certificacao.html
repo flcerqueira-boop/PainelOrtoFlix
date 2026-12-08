@@ -88,6 +88,13 @@
   .sheet-item b { display: block; font-size: 14px; font-weight: 600; }
   .sheet-item small { display: block; font-size: 12px; color: var(--gray-400); margin-top: 2px; }
 
+
+  .lg-senha{margin-top:16px;text-align:left}
+  .lg-ou{display:flex;align-items:center;gap:8px;color:#9CA3AF;font-size:12px;margin-bottom:10px}
+  .lg-ou::before,.lg-ou::after{content:"";flex:1;height:1px;background:#E5E7EB}
+  .lg-senha input{width:100%;padding:11px 12px;border:1px solid #E5E7EB;border-radius:8px;font:inherit;font-size:14px;margin-bottom:8px;background:#fff}
+  .lg-sec{width:100%;padding:11px;border:1px solid #E5E7EB;border-radius:8px;background:#fff;color:#1F2937;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer}
+  .lg-dica{font-size:12px!important;color:#9CA3AF!important;margin-top:12px!important}
 </style>
 </head>
 <body>
@@ -100,6 +107,12 @@
   <div id="tela-login" class="card login">
     <p style="margin-bottom:16px">Entre com a sua conta Google de administrador.</p>
     <button class="btn" id="entrar">Entrar com Google</button>
+    <div style="max-width:320px;margin:0 auto"><div class="lg-senha">
+      <div class="lg-ou"><span>ou entre com e-mail e senha</span></div>
+      <input type="email" id="cl-email" placeholder="E-mail" autocomplete="username" value="flcerqueira@gmail.com">
+      <input type="password" id="cl-senha" placeholder="Senha do painel" autocomplete="current-password">
+      <button id="cl-entrar-senha" class="lg-sec">Entrar com senha</button>
+    </div></div>
     <p class="muted" id="login-erro" style="margin-top:12px"></p>
   </div>
 
@@ -173,7 +186,7 @@
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
-import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut, connectAuthEmulator } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, onAuthStateChanged, signOut, connectAuthEmulator } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import { getFirestore, collection, doc, getDocs, query, orderBy, limit, setDoc, writeBatch, Timestamp, serverTimestamp, connectFirestoreEmulator } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 // Mesma configuração de ortoflix.com/cert-config.js
@@ -204,7 +217,22 @@ let provas = [];
 let bancoCache = null;
 let filtro = 'liberar';
 
-$('entrar').onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch((e) => { $('login-erro').textContent = e.message; });
+function mensagemErro(e) {
+  const c = e && e.code || '';
+  if (c === 'auth/popup-closed-by-user' || c === 'auth/popup-blocked' || c === 'auth/cancelled-popup-request')
+    return 'A janela do Google não abriu. No app instalado na tela de início isso é comum: use o login com e-mail e senha.';
+  if (c === 'auth/invalid-credential' || c === 'auth/wrong-password' || c === 'auth/user-not-found' || c === 'auth/invalid-login-credentials')
+    return 'E-mail ou senha incorretos. Se ainda não criou a senha do painel, crie pelo computador (Mais › Senha do painel).';
+  if (c === 'auth/too-many-requests') return 'Muitas tentativas. Aguarde alguns minutos.';
+  return 'Não foi possível entrar: ' + (e && e.message || e);
+}
+$('entrar').onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch((e) => { $('login-erro').textContent = mensagemErro(e); });
+$('cl-entrar-senha').onclick = () => {
+  const senha = $('cl-senha').value;
+  if (!senha) { $('login-erro').textContent = 'Digite a senha.'; return; }
+  signInWithEmailAndPassword(auth, $('cl-email').value.trim().toLowerCase(), senha).catch((e) => { $('login-erro').textContent = mensagemErro(e); });
+};
+$('cl-senha').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') $('cl-entrar-senha').click(); });
 $('sair').onclick = () => signOut(auth);
 
 onAuthStateChanged(auth, async (u) => {

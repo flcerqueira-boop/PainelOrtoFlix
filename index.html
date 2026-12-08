@@ -250,6 +250,14 @@
   #lg-entrar { width: 100%; padding: 12px; border: 0; border-radius: var(--radius-sm); background: var(--red); color: #fff; font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 600; cursor: pointer; }
   .lg-box .lg-erro { color: var(--red); margin: 12px 0 0; }
 
+
+  .lg-senha{margin-top:16px;text-align:left}
+  .lg-ou{display:flex;align-items:center;gap:8px;color:#9CA3AF;font-size:12px;margin-bottom:10px}
+  .lg-ou::before,.lg-ou::after{content:"";flex:1;height:1px;background:#E5E7EB}
+  .lg-senha input{width:100%;padding:11px 12px;border:1px solid #E5E7EB;border-radius:8px;font:inherit;font-size:14px;margin-bottom:8px;background:#fff}
+  .lg-sec{width:100%;padding:11px;border:1px solid #E5E7EB;border-radius:8px;background:#fff;color:#1F2937;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer}
+  .lg-dica{font-size:12px!important;color:#9CA3AF!important;margin-top:12px!important}
+
   /* BOTÃO DE CERTIFICAÇÃO NO CARD */
   .btn-cert {
     width: 100%; margin-top: 12px; padding: 10px; border-radius: var(--radius-sm);
@@ -460,6 +468,7 @@
   <div class="sheet-handle"></div>
   <button class="sheet-item" onclick="switchTab('reembolsos')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/></svg><div><b>Reembolsos</b><small>Pedidos de reembolso em aberto</small></div></button>
   <button class="sheet-item" onclick="switchTab('black')"><span class="sheet-emoji">🖤</span><div><b>Black Friday</b><small>Assinaturas da campanha</small></div></button>
+  <button class="sheet-item" onclick="fecharMais(); definirSenhaPainel()"><span class="sheet-emoji">🔑</span><div><b>Senha do painel</b><small>Para entrar pelo app instalado no iPad/iPhone</small></div></button>
   <a class="sheet-item" href="gerador_certificado.html" target="_blank"><span class="sheet-emoji">📄</span><div><b>Gerador de certificados (antigo)</b><small>Modelo anterior, assinado no gov.br</small></div></a>
 </div>
 
@@ -958,12 +967,18 @@ function iniciarPainel() {
     <div class="logo" style="font-size:22px;margin-bottom:6px"><em>Orto</em>Flix <span>painel</span></div>
     <p>Acesso restrito. Entre com a conta Google de administrador.</p>
     <button id="lg-entrar">Entrar com Google</button>
+    <div class="lg-senha">
+      <div class="lg-ou"><span>ou entre com e-mail e senha</span></div>
+      <input type="email" id="lg-email" placeholder="E-mail" autocomplete="username" value="flcerqueira@gmail.com">
+      <input type="password" id="lg-senha" placeholder="Senha do painel" autocomplete="current-password">
+      <button id="lg-entrar-senha" class="lg-sec">Entrar com senha</button>
+    </div>
     <p class="lg-erro" id="lg-erro"></p>
   </div>
 </div>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
-import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, updatePassword, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 
 const app = initializeApp({
   apiKey: 'AIzaSyCuoLXNCvmia26E7Ta9eWiAx1KS7ITkz8A',
@@ -983,10 +998,42 @@ window.obterToken = async () => {
 };
 window.sairDoPainel = () => signOut(auth).then(() => location.reload());
 
+function mensagemErro(e) {
+  const c = e && e.code || '';
+  if (c === 'auth/popup-closed-by-user' || c === 'auth/popup-blocked' || c === 'auth/cancelled-popup-request')
+    return 'A janela do Google não abriu. No app instalado na tela de início isso é comum: use o login com e-mail e senha.';
+  if (c === 'auth/invalid-credential' || c === 'auth/wrong-password' || c === 'auth/user-not-found' || c === 'auth/invalid-login-credentials')
+    return 'E-mail ou senha incorretos. Se ainda não criou a senha do painel, crie pelo computador (Mais › Senha do painel).';
+  if (c === 'auth/too-many-requests') return 'Muitas tentativas. Aguarde alguns minutos.';
+  return 'Não foi possível entrar: ' + (e && e.message || e);
+}
+const erroLogin = (e) => { document.getElementById('lg-erro').textContent = mensagemErro(e); };
 document.getElementById('lg-entrar').onclick = () =>
-  signInWithPopup(auth, new GoogleAuthProvider()).catch((e) => {
-    document.getElementById('lg-erro').textContent = 'Não foi possível entrar: ' + e.message;
-  });
+  signInWithPopup(auth, new GoogleAuthProvider()).catch(erroLogin);
+document.getElementById('lg-entrar-senha').onclick = () => {
+  const email = document.getElementById('lg-email').value.trim().toLowerCase();
+  const senha = document.getElementById('lg-senha').value;
+  if (!senha) return erroLogin({ message: 'digite a senha.' });
+  signInWithEmailAndPassword(auth, email, senha).catch(erroLogin);
+};
+document.getElementById('lg-senha').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') document.getElementById('lg-entrar-senha').click(); });
+
+// Criar ou trocar a senha do painel (fica ligada à mesma conta do Google)
+window.definirSenhaPainel = async () => {
+  const u = auth.currentUser; if (!u) return;
+  const s1 = prompt('Nova senha do painel (mínimo 8 caracteres):');
+  if (s1 === null) return;
+  if (s1.length < 8) return alert('A senha precisa ter pelo menos 8 caracteres.');
+  if (prompt('Repita a senha:') !== s1) return alert('As senhas não conferem.');
+  try {
+    await updatePassword(u, s1);
+    alert('Senha definida! No app do iPad/iPhone, entre com ' + u.email + ' e essa senha.');
+  } catch (e) {
+    if (e.code === 'auth/requires-recent-login') alert('Por segurança, saia e entre de novo com o Google e tente outra vez.');
+    else if (e.code === 'auth/operation-not-allowed') alert('O login por e-mail e senha ainda não está ativado no Firebase (Authentication › Método de login › E-mail/senha).');
+    else alert('Não foi possível definir a senha: ' + e.message);
+  }
+};
 
 onAuthStateChanged(auth, async (u) => {
   if (u && ADMINS.includes(u.email)) {
